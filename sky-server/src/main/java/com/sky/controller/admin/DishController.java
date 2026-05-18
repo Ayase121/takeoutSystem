@@ -2,6 +2,7 @@ package com.sky.controller.admin;
 
 import com.sky.dto.DishDTO;
 import com.sky.dto.DishPageQueryDTO;
+import com.sky.entity.Dish;
 import com.sky.result.PageResult;
 import com.sky.result.Result;
 import com.sky.service.DishService;
@@ -64,7 +65,7 @@ public class DishController {
     @GetMapping("/{id}")
     public Result<DishVO> getById(@PathVariable Long id){
         log.info("根据id查询菜品：",id);
-        DishVO dishVO=dishService.getByidWithFlavors(id);
+        DishVO dishVO=dishService.getByIdWithFlavors(id);
         return Result.success(dishVO);
     }
 
@@ -77,6 +78,31 @@ public class DishController {
     public Result update(@RequestBody DishDTO dishDTO){
         log.info("修改菜品:{}",dishDTO);
         dishService.updateWithFlavors(dishDTO);
+        return Result.success();
+    }
+
+    /**
+     * 获取指定分类下的菜品
+     * @param categoryId
+     * @return
+     */
+    @GetMapping("/list")
+    public Result<List<Dish>> list(@RequestParam Long categoryId){
+        log.info("查询分类下的菜品：{}",categoryId);
+        List<Dish> list = dishService.list(categoryId);
+        return Result.success(list);
+    }
+
+    /**
+     * 菜品起售、停售
+     * @param status
+     * @param id
+     * @return
+     */
+    @PostMapping("/status/{status}")
+    public Result startOrStop(@PathVariable Integer status,@RequestParam Long id){
+        log.info("套餐状态：{}",status);
+        dishService.startOrStop(status,id);
         return Result.success();
     }
 }

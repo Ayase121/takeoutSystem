@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -32,6 +33,8 @@ public class DishServiceImpl implements DishService {
     private DishFlavorMapper dishFlavorMapper;
     @Autowired
     private SetmealDishMapper setmealDishMapper;
+    @Autowired
+    private DishService dishService;
 
     /**
      * 新增菜品和对应的口味
@@ -40,7 +43,6 @@ public class DishServiceImpl implements DishService {
     @Override
     @Transactional
     public void save(DishDTO dishDTO) {
-
         Dish dish=new Dish();
         BeanUtils.copyProperties(dishDTO,dish);
 
@@ -64,9 +66,9 @@ public class DishServiceImpl implements DishService {
     @Override
     public PageResult pageQuery(DishPageQueryDTO dishPageQueryDTO) {
         PageHelper.startPage(dishPageQueryDTO.getPage(),dishPageQueryDTO.getPageSize());
-        Page<Dish> page = dishMapper.pageQuery(dishPageQueryDTO);
+        Page<DishVO> page = dishMapper.pageQuery(dishPageQueryDTO);
         Long total=page.getTotal();
-        List<Dish> records=page.getResult();
+        List<DishVO> records=page.getResult();
         return new PageResult(total,records);
     }
 
@@ -105,7 +107,7 @@ public class DishServiceImpl implements DishService {
      * @return
      */
     @Override
-    public DishVO getByidWithFlavors(Long id) {
+    public DishVO getByIdWithFlavors(Long id) {
         Dish dish=dishMapper.getById(id);
 
         List<DishFlavor> flavors=dishFlavorMapper.getByDishId(id);
@@ -138,11 +140,26 @@ public class DishServiceImpl implements DishService {
         ids.add(dish.getId());
         List<DishFlavor> flavors = dishDTO.getFlavors();
         dishFlavorMapper.deleteByIds(ids);
-        if(flavors!=null && flavors.size()>0){
+        if(flavors!=null && !flavors.isEmpty()){
             for (DishFlavor flavor : flavors) {
                 flavor.setDishId(dish.getId());
             }
             dishFlavorMapper.insertBatch(flavors);
         }
+    }
+
+    @Override
+    public List<Dish> list(Long categoryId) {
+        List<Dish> dishes=dishMapper.list(categoryId);
+        return dishes;
+    }
+
+    @Override
+    public void startOrStop(Integer status, Long id) {
+        Dish dish=Dish.builder()
+                .id(id)
+                .status(status)
+                .build();
+        dishMapper.update(dish);
     }
 }

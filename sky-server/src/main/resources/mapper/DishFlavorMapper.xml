@@ -12,7 +12,7 @@
 
     <delete id="deleteByIds">
         delete from dish_flavor where dish_id in
-        <foreach collection="list" item="dishId" open="(" close=")" separator=",">
+        <foreach collection="Ids" item="dishId" open="(" close=")" separator=",">
             #{dishId}
         </foreach>
     </delete>

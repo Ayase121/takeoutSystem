@@ -2,8 +2,10 @@ package com.sky.service;
 
 import com.sky.dto.DishDTO;
 import com.sky.dto.DishPageQueryDTO;
+import com.sky.entity.Dish;
 import com.sky.result.PageResult;
 import com.sky.vo.DishVO;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -32,7 +34,7 @@ public interface DishService {
      * @param id
      * @return
      */
-    DishVO getByidWithFlavors(Long id);
+    DishVO getByIdWithFlavors(Long id);
 
     /**
      * 修改菜品数据
@@ -40,4 +42,14 @@ public interface DishService {
      * @return
      */
     void updateWithFlavors(DishDTO dishDTO);
+
+
+    /**
+     * 根据分类id查询菜品
+     * @param categoryId
+     * @return
+     */
+    List<Dish> list(Long categoryId);
+
+    void startOrStop(Integer status, Long id);
 }
