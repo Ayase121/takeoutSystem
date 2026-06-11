@@ -8,21 +8,28 @@ import com.sky.dto.DishDTO;
 import com.sky.dto.DishPageQueryDTO;
 import com.sky.entity.Dish;
 import com.sky.entity.DishFlavor;
+import com.sky.entity.Setmeal;
 import com.sky.exception.DeletionNotAllowedException;
 import com.sky.mapper.DishFlavorMapper;
 import com.sky.mapper.DishMapper;
 import com.sky.mapper.SetmealDishMapper;
+import com.sky.mapper.SetmealMapper;
 import com.sky.result.PageResult;
+import com.sky.result.Result;
 import com.sky.service.DishService;
 import com.sky.vo.DishVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class DishServiceImpl implements DishService {
@@ -34,7 +41,7 @@ public class DishServiceImpl implements DishService {
     @Autowired
     private SetmealDishMapper setmealDishMapper;
     @Autowired
-    private DishService dishService;
+    private RedisTemplate redisTemplate;
 
     /**
      * 新增菜品和对应的口味
@@ -131,6 +138,7 @@ public class DishServiceImpl implements DishService {
      * @return
      */
     @Override
+    @Transactional
     public void updateWithFlavors(DishDTO dishDTO) {
         Dish dish = new Dish();
         BeanUtils.copyProperties(dishDTO,dish);
@@ -146,6 +154,7 @@ public class DishServiceImpl implements DishService {
             }
             dishFlavorMapper.insertBatch(flavors);
         }
+        cleanCache("dish_"+dish.getCategoryId());
     }
 
     @Override
@@ -154,6 +163,7 @@ public class DishServiceImpl implements DishService {
         return dishes;
     }
 
+    @Transactional
     @Override
     public void startOrStop(Integer status, Long id) {
         Dish dish=Dish.builder()
@@ -161,5 +171,52 @@ public class DishServiceImpl implements DishService {
                 .status(status)
                 .build();
         dishMapper.update(dish);
+        cleanCache("dish_*");
+    }
+    /**
+     * 条件查询菜品和口味
+     * @param dish
+     * @return
+     */
+    public List<DishVO> listWithFlavor(Dish dish) {
+        //查询redis中是否存在菜品数据
+        String key="dish_"+dish.getCategoryId();
+        List<DishVO> dishVOList = (List<DishVO>) redisTemplate.opsForValue().get(key);
+
+        if(dishVOList!= null&&dishVOList.size()>0){
+            //如果存在，直接返回，无须查询数据库
+            return dishVOList;
+        }
+        //如果不存在，查询数据库，将查询到的数据放入redis中
+        List<Dish> dishList = dishMapper.listWithStatus(dish);
+
+        dishVOList = new ArrayList<>();
+
+        for (Dish d : dishList) {
+            DishVO dishVO = new DishVO();
+            BeanUtils.copyProperties(d,dishVO);
+
+            //根据菜品id查询对应的口味
+            List<DishFlavor> flavors = dishFlavorMapper.getByDishId(d.getId());
+
+            dishVO.setFlavors(flavors);
+            dishVOList.add(dishVO);
+        }
+        redisTemplate.opsForValue().set(key,dishVOList);
+        return dishVOList;
+    }
+
+    private void cleanCache(String pattern){
+        Set<String> keys = (Set<String>) redisTemplate.execute((RedisCallback<Set<String>>) connection -> {
+            Set<String> keySet = new HashSet<>();
+            Cursor<byte[]> cursor = connection.scan(ScanOptions.scanOptions().match(pattern).build());
+            while (cursor.hasNext()) {
+                keySet.add(new String(cursor.next()));
+            }
+            cursor.close(); // 务必关闭，释放连接
+            return keySet;
+        });
+
+        redisTemplate.delete(keys);
     }
 }

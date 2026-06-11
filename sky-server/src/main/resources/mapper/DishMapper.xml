@@ -52,4 +52,17 @@
         </set>
         where id=#{id}
     </update>
+
+    <select id="listWithStatus" resultType="com.sky.entity.Dish">
+        select * from dish
+        <where>
+            <if test="categoryId != null">
+                and category_id = #{categoryId}
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+    </select>
+
 </mapper>

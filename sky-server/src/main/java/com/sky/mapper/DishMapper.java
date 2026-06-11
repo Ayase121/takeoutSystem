@@ -45,7 +45,7 @@ public interface DishMapper {
 
     /**
      * 根据菜品id删除对应的口味数据
-     * @param Ids
+     * @param ids
      * @return
      */
     void deleteByIds(List<Long> ids);
@@ -72,4 +72,11 @@ public interface DishMapper {
      */
     @Select("select * from dish where category_id=#{categoryId}")
     List<Dish> list(Long categoryId);
+
+    /**
+     * 根据条件查询菜品（支持按分类和状态过滤）
+     * @param dish
+     * @return
+     */
+    List<Dish> listWithStatus(Dish dish);
 }
