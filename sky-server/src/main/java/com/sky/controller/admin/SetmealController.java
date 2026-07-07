@@ -8,6 +8,9 @@ import com.sky.service.SetmealService;
 import com.sky.vo.SetmealVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -59,6 +62,7 @@ public class SetmealController {
      * @param setmealDTO
      * @return
      */
+    @CacheEvict(value = "setmealCache",key = "#setmealDTO.id")
     @PutMapping
     public Result update(@RequestBody SetmealDTO setmealDTO){
         log.info("修改套餐：{}",setmealDTO);
@@ -72,6 +76,7 @@ public class SetmealController {
      * @param id
      * @return
      */
+    @CacheEvict(value = "setmealCache",key = "#id")
     @PostMapping("/status/{status}")
     public Result startOrStop(@PathVariable Integer status,@RequestParam Long id){
         log.info("套餐状态：{}",status);
