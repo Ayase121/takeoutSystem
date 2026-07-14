@@ -3,7 +3,6 @@ package com.sky.service.impl;
 import com.sky.context.BaseContext;
 import com.sky.dto.ShoppingCartDTO;
 import com.sky.entity.Dish;
-import com.sky.entity.DishFlavor;
 import com.sky.entity.Setmeal;
 import com.sky.entity.ShoppingCart;
 import com.sky.mapper.DishMapper;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -42,7 +40,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         shoppingCart.setUserId(userId);
         List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
         //判断商品是否存在
-        if(list!=null&&list.size()>0){
+        if(list!=null&& !list.isEmpty()){
             ShoppingCart cart=list.get(0);
             cart.setNumber(cart.getNumber()+1);
             shoppingCartMapper.updateNumber(cart);
@@ -73,10 +71,33 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         ShoppingCart shoppingCart=new ShoppingCart();
         shoppingCart.setUserId(userId);
 
-        List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
-
-        return list;
+        return shoppingCartMapper.list(shoppingCart);
     }
 
+    @Override
+    public void clean() {
+        Long userId =BaseContext.getCurrentId();
+        shoppingCartMapper.cleanCart(userId);
 
+    }
+
+    @Override
+    public void sub(ShoppingCartDTO shoppingCartDTO) {
+        Long userId = BaseContext.getCurrentId();
+        ShoppingCart cart=new ShoppingCart();
+        cart.setUserId(userId);
+        BeanUtils.copyProperties(shoppingCartDTO,cart);
+        List<ShoppingCart> list = shoppingCartMapper.list(cart);
+        if(list!=null&& !list.isEmpty()){
+            ShoppingCart shoppingCart =list.get(0);
+            int num=shoppingCart.getNumber();
+            if(num>1) {
+                shoppingCart.setNumber(num-1);
+                shoppingCartMapper.updateNumber(shoppingCart);
+            }
+            else{
+                shoppingCartMapper.sub(shoppingCart);
+            }
+        }
+    }
 }

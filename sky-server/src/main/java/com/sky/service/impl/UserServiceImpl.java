@@ -9,7 +9,6 @@ import com.sky.mapper.UserMapper;
 import com.sky.properties.WeChatProperties;
 import com.sky.service.UserService;
 import com.sky.utils.HttpClientUtil;
-import javafx.util.Builder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +36,7 @@ public class UserServiceImpl implements UserService {
         String openid = getOpenID(userLoginDTO.getCode());
 
         //判断openid是否为空，如果为空表示登录失败，抛出业务异常
-        if(openid==null||openid==""){
+        if(openid==null|| openid.equals("")){
             throw new LoginFailedException(MessageConstant.LOGIN_FAILED);
         }
 

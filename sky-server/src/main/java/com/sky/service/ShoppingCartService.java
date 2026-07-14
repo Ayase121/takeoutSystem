@@ -17,4 +17,8 @@ public interface ShoppingCartService {
      * @return
      */
     List<ShoppingCart> list();
+
+    void clean();
+
+    void sub(ShoppingCartDTO shoppingCartDTO);
 }

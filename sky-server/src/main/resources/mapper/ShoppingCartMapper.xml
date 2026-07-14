@@ -3,8 +3,8 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.sky.mapper.ShoppingCartMapper">
     <insert id="add">
-        insert into shopping_cart (id, name, image, dish_id, setmeal_id, dish_flavor, number)
-        values (#{id}, #{name}, #{image}, #{dishId}, #{setmealId}, #{dishFlavor}, #{number})
+        insert into shopping_cart (user_id, name, image, dish_id, setmeal_id, dish_flavor, number, amount)
+        values (#{userId}, #{name}, #{image}, #{dishId}, #{setmealId}, #{dishFlavor}, #{number}, #{amount})
     </insert>
 
     <select id="list" resultType="ShoppingCart">
@@ -14,10 +14,10 @@
                 user_id = #{userId}
             </if>
             <if test="dishId != null">
-                dish_id = #{dishId}
+                and dish_id = #{dishId}
             </if>
             <if test="setmealId != null">
-                setmeal_id = #{setmealId}
+                and setmeal_id = #{setmealId}
             </if>
         </where>
     </select>
